@@ -1,0 +1,43 @@
+
+name: AirtelTV Tamil Auto Update
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: airteltv-update
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Generate M3U
+        env:
+          SOURCE_M3U_URL: ${{ secrets.SOURCE_M3U_URL }}
+        run: python epg_playlist.py
+
+      - name: Commit playlist
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add AirtelTV_Tamil.m3u
+          git diff --cached --quiet || git commit -m "Auto update Tamil playlist"
+          git push
